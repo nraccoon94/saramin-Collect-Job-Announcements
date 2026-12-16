@@ -239,7 +239,7 @@ def write_md(status, water, check, first_run):
             lines.append(f"| {'신규' if r['신규'] else ''} | {r['회사'].replace('|', '/')} | {r['지역']} | {t} | "
                          f"{r['고용형태']} | {r['경력']} | {fmt(r['등록일'])} | {end} | {r['링크']} |")
         lines.append("")
-    lines += ["---", "채용정보 출처: 사람인 (https://www.saramin.co.kr)", ""]
+    lines += ["---", 'Powered by <a href="http://www.saramin.co.kr" target="_blank">취업 사람인</a>', ""]
     open(os.path.join(DATA, "latest.md"), "w", encoding="utf-8").write("\n".join(lines))
 
 

@@ -5,6 +5,8 @@
 GitHub Actions가 정해진 시각에 자동으로 실행하고, 결과를 저장소에 커밋합니다.
 Claude 예약 작업은 이 결과 파일만 읽어 알림을 보냅니다.
 
+Powered by <a href="http://www.saramin.co.kr" target="_blank">취업 사람인</a>
+
 ## 수집 기준
 
 - **검색어**: 상수도, 하수도, 정수장, 취수장, 배수지, 가압장, 하수처리, 물재생, 수처리, 수질, 관망, 폐수처리 등
@@ -86,4 +88,4 @@ python3 collect.py
 ```
 
 ---
-채용정보 출처: 사람인 (https://www.saramin.co.kr)
+Powered by <a href="http://www.saramin.co.kr" target="_blank">취업 사람인</a>
