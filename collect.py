@@ -28,7 +28,7 @@ TODAY = NOW.date()
 # ── 설정 (여기만 고치면 됩니다) ─────────────────────────────
 DAYS = 30          # 최근 며칠 안에 등록된 공고를 볼지
 COUNT = 110        # 한 번에 받을 건수 (사람인 최대 110)
-MAX_PAGES = 3      # 검색어 하나당 최대 몇 페이지까지 읽을지 (하루 호출 한도 아끼기)
+CALL_LIMIT = 500   # 하루 호출 한도. 검색 결과가 끝날 때까지 읽되 이 횟수를 넘기지 않음
 
 # 사람인에 보낼 검색어 (회사명·제목·직무·본문에서 찾음). 하나당 1~3회 호출.
 SEARCH_KW = ["상수도", "하수도", "상하수도", "정수장", "정수시설", "취수장", "배수지", "가압장",
@@ -133,13 +133,18 @@ def main():
     published_min = int(datetime.datetime.combine(cutoff, datetime.time(), KST).timestamp())
     raw = {}
     stop = False
-    for kw in SEARCH_KW:
+    for i, kw in enumerate(SEARCH_KW):
         if stop:
             status["검색어별"][kw] = "건너뜀 (앞선 오류로 중단)"
             continue
         got, total = 0, 0
         try:
-            for page in range(MAX_PAGES):
+            # 뒤에 남은 검색어마다 최소 1회는 남겨 두고, 나머지 한도 안에서 결과가 끝날 때까지 읽음
+            pages = CALL_LIMIT - status["호출수"] - (len(SEARCH_KW) - i - 1)
+            if pages < 1:
+                status["검색어별"][kw] = "건너뜀 (하루 호출 한도 소진)"
+                continue
+            for page in range(pages):
                 total, items = call({"keywords": kw, "published_min": published_min, "sort": "pd",
                                      "count": COUNT, "start": page})
                 status["호출수"] += 1
@@ -150,7 +155,7 @@ def main():
                 got += len(items)
                 if len(items) < COUNT or got >= total:
                     break
-            status["검색어별"][kw] = f"전체 {total}건 중 {got}건 읽음"
+            status["검색어별"][kw] = f"전체 {total}건 중 {got}건 읽음" + ("" if got >= total else " (한도로 일부만)")
         except Exception as e:  # noqa: BLE001
             status["검색어별"][kw] = "실패"
             status["오류"].append(f"{kw}: {redact(e)}")
@@ -214,6 +219,8 @@ def main():
     status["결과"] = {"읽은 공고": len(raw), "상하수도 관련": len(water), "확인 필요": len(check)}
     json.dump(status, open(os.path.join(DATA, "status.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     write_md(status, water, check, first_run)
+    status["남은 호출"] = CALL_LIMIT - status["호출수"]
+    json.dump(status, open(os.path.join(DATA, "status.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(json.dumps({"호출수": status["호출수"], **status["결과"]}, ensure_ascii=False))
     return 0
 
